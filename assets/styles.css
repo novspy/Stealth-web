@@ -68,6 +68,7 @@ h1, h2, h3, p { margin: 0; }
 .home { padding: clamp(35px, 6vw, 78px) 0 24px; }
 .intro { margin-bottom: clamp(28px, 4.1vw, 51px); }
 .intro-heading { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; }
+.intro-meta { display: grid; justify-items: start; gap: 3px; }
 .app-version {
   padding: 4px 9px;
   border: 1px solid var(--line);
@@ -77,6 +78,9 @@ h1, h2, h3, p { margin: 0; }
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
+.offline-status { color: var(--muted); font-size: .76rem; font-weight: 650; white-space: nowrap; }
+.offline-status[data-state="ready"] { color: var(--lime); }
+.offline-status[data-state="incomplete"] { color: var(--gold); }
 .intro h1, .setup h1 { font-size: clamp(2.1rem, 5vw, 4rem); line-height: 1.16; font-weight: 860; letter-spacing: -.035em; }
 .intro p, .setup-overview > p { margin-top: 13px; color: var(--muted); font-size: 1rem; line-height: 1.65; }
 .home-grid { display: grid; grid-template-columns: minmax(0, 1fr) 245px; gap: 22px; }

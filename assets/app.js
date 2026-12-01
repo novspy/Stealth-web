@@ -930,7 +930,74 @@ renderHomeRecord();
 renderSound();
 bindControls();
 
-if ("serviceWorker" in navigator && window.isSecureContext) {
-  navigator.serviceWorker.register("./sw.js", { updateViaCache: "none" })
-    .catch((error) => console.warn("离线缓存启动失败", error));
+function initializeOfflineStatus() {
+  const status = get("offline-status");
+  function show(state, text, detail) {
+    status.dataset.state = state;
+    if (status.textContent !== text) status.textContent = text;
+    status.title = detail;
+  }
+  const showPending = () => show("pending", "正在缓存…", "请保持联网，等待游戏资源下载完成。");
+  const showIncomplete = () => show("incomplete", "缓存未完成", "请联网刷新页面，完成离线缓存。");
+  if (!window.isSecureContext || !("serviceWorker" in navigator)) {
+    show("online", "仅在线使用", "请用支持离线缓存的浏览器打开 HTTPS 游戏网址。");
+    return;
+  }
+
+  const workers = navigator.serviceWorker;
+  let registration;
+  let requestId = 0;
+  const statusWorker = () => registration?.waiting || workers.controller;
+  function checkCache() {
+    statusWorker()?.postMessage({ type: "check-offline-cache", requestId: ++requestId, repair: navigator.onLine });
+  }
+  workers.addEventListener("message", (event) => {
+    const data = event.data;
+    if (event.source !== statusWorker() || data?.type !== "offline-cache" || data.requestId !== requestId) return;
+    if (data.state === "pending") {
+      showPending();
+    } else if (data.state !== "ready") {
+      showIncomplete();
+    } else if (data.version === globalThis.STEALTH_VERSION && event.source === workers.controller) {
+      show("ready", "离线可用", "当前版本的四款游戏已缓存。");
+    } else {
+      show("update", `已缓存 ${data.version}`, "关闭游戏页面，再从同一个地址或主屏幕图标打开。");
+    }
+  });
+
+  function watchInstall() {
+    const worker = registration.installing;
+    if (worker) {
+      worker.onstatechange = () => {
+        if (worker.state === "installed") checkCache();
+        if (worker.state === "redundant" && !statusWorker()) showIncomplete();
+      };
+    } else if (!registration.active && !statusWorker()) {
+      showIncomplete();
+    }
+  }
+
+  async function registerOffline(reconnect = false) {
+    if (!statusWorker()) showPending();
+    checkCache();
+    try {
+      registration = await workers.register("./sw.js", { updateViaCache: "none" });
+      registration.onupdatefound = watchInstall;
+      watchInstall();
+      checkCache();
+      if (reconnect && registration.active && !registration.installing && !registration.waiting) {
+        await registration.update();
+      }
+    } catch {
+      if (!statusWorker()) showIncomplete();
+    }
+  }
+
+  workers.addEventListener("controllerchange", checkCache);
+  window.addEventListener("online", () => registerOffline(true));
+  window.addEventListener("offline", checkCache);
+  document.addEventListener("visibilitychange", () => { if (!document.hidden) checkCache(); });
+  registerOffline();
 }
+
+initializeOfflineStatus();

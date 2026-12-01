@@ -2,8 +2,10 @@ importScripts("./assets/version.js");
 
 const scope = new URL(self.registration.scope);
 const cachePrefix = `stealth-motion:${scope.pathname}:`;
-const cacheName = `${cachePrefix}${globalThis.STEALTH_VERSION}`;
+const version = globalThis.STEALTH_VERSION;
+const cacheName = `${cachePrefix}${version}`;
 const entryUrl = new URL("index.html", scope).href;
+const versionUrl = new URL("assets/version.js", scope).href;
 const required = [
   "index.html",
   "assets/styles.css",
@@ -48,11 +50,73 @@ const optional = [
 ].map((path) => new URL(path, scope).href);
 const assets = new Set([...required, ...optional]);
 
+async function downloadRequired(url) {
+  const response = await fetch(url === entryUrl ? scope.href : url, {
+    cache: "reload", redirect: "error",
+  });
+  if (!response.ok) throw new Error(`无法下载离线资源：${url}`);
+  if (url === entryUrl) {
+    const html = await response.clone().text();
+    if (!html.includes('id="game-list"') || !html.includes('id="offline-status"')) {
+      throw new Error("体感训练场首页尚未加载");
+    }
+  } else if (/html/i.test(response.headers.get("Content-Type") || "")) {
+    throw new Error(`离线资源返回了网页：${url}`);
+  }
+  return response;
+}
+
+async function missingRequired(cache) {
+  const urls = new Set((await cache.keys()).map((request) => request.url));
+  return required.filter((url) => !urls.has(url));
+}
+
+let pendingDownload;
+function prepareRequired(cache) {
+  if (!pendingDownload) {
+    pendingDownload = (async () => {
+      const missing = await missingRequired(cache);
+      if (!missing.length) return;
+      const revision = await downloadRequired(versionUrl);
+      const script = await revision.clone().text();
+      if (script.match(/\bSTEALTH_VERSION\s*=\s*["']([^"']+)["']/)?.[1] !== version) {
+        throw new Error("离线资源版本已变化");
+      }
+      const results = await Promise.allSettled(missing.map(async (url) => {
+        const response = url === versionUrl ? revision : await downloadRequired(url);
+        await cache.put(url, response);
+      }));
+      const failure = results.find((result) => result.status === "rejected");
+      if (failure) throw failure.reason;
+    })().finally(() => { pendingDownload = undefined; });
+  }
+  return pendingDownload;
+}
+
 self.addEventListener("install", (event) => {
   event.waitUntil((async () => {
     const cache = await caches.open(cacheName);
-    await cache.addAll(required.map((url) => new Request(url, { cache: "reload" })));
+    await prepareRequired(cache);
     await Promise.allSettled(optional.map((url) => cache.add(new Request(url, { cache: "reload" }))));
+  })());
+});
+
+self.addEventListener("message", (event) => {
+  if (event.data?.type !== "check-offline-cache") return;
+  event.waitUntil((async () => {
+    const reply = (state) => event.source?.postMessage({
+      type: "offline-cache", requestId: event.data.requestId, version, state,
+    });
+    try {
+      const cache = await caches.open(cacheName);
+      if ((await missingRequired(cache)).length && event.data.repair) {
+        reply("pending");
+        await prepareRequired(cache);
+      }
+      reply((await missingRequired(cache)).length ? "incomplete" : "ready");
+    } catch {
+      reply("incomplete");
+    }
   })());
 });
 
@@ -79,7 +143,7 @@ self.addEventListener("fetch", (event) => {
     if (saved) return saved;
 
     const response = await fetch(event.request);
-    if (response.ok) await cache.put(target, response.clone());
+    if (response.ok && optional.includes(target)) await cache.put(target, response.clone());
     return response;
   })());
 });
