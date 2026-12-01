@@ -1,0 +1,222 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0d1014">
+  <meta name="description" content="适合 Stealth 平衡训练板的体感游戏合集。左右倾斜，挑战三轨收球、山间摩托、湖上快艇和雪岭滑雪。">
+  <title>体感训练场</title>
+  <link rel="stylesheet" href="./assets/styles.css">
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="icon" href="./assets/icon-192.png">
+  <link rel="apple-touch-icon" href="./assets/icon-180.png">
+</head>
+<body data-view="home">
+  <header class="site-header" id="site-header">
+    <div class="shell header-inner">
+      <button class="brand" id="home-link" type="button" aria-label="返回训练首页">
+        <img src="./assets/icon-192.png" alt="" width="38" height="38">
+        <span>体感训练场</span>
+      </button>
+      <div class="header-actions">
+        <button class="quiet-button sound-button" type="button" data-toggle-sound aria-pressed="true">音效开</button>
+        <button class="quiet-button" id="show-help" type="button"><span class="help-icon" aria-hidden="true">?</span> 使用说明</button>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <p class="shell file-notice" id="file-notice" hidden>请通过本地服务器打开游戏。电脑可运行 <code>python3 tools/serve.py</code>，手机体感请使用 <code>python3 tools/serve.py --lan</code> 打印的 HTTPS 地址。</p>
+    <section id="home-view" class="shell home" aria-labelledby="home-title">
+      <div class="intro">
+        <div class="intro-heading">
+          <h1 id="home-title" tabindex="-1">今天练什么？</h1>
+          <span class="app-version" id="app-version" hidden></span>
+        </div>
+        <p>把手机放在 Stealth 训练板上，用身体控制赛道方向。</p>
+      </div>
+      <div class="home-grid">
+        <div class="collection">
+          <h2>训练游戏</h2>
+          <div id="game-list" class="game-list"></div>
+        </div>
+        <aside class="sidebar" aria-label="训练记录和上手指南">
+          <section class="panel record-card" aria-labelledby="record-title">
+            <div class="panel-heading"><span class="line-icon medal-icon" aria-hidden="true"></span><h2 id="record-title">个人纪录</h2></div>
+            <output class="record-value" id="home-best">—</output>
+            <p id="home-best-label">完成一场训练后自动记录</p>
+          </section>
+          <section class="panel guide-card" aria-labelledby="guide-title">
+            <div class="panel-heading"><span class="line-icon target-icon" aria-hidden="true"></span><h2 id="guide-title">第一次训练</h2></div>
+            <ol>
+              <li>按游戏提示摆放手机，屏幕朝上</li>
+              <li>保持训练板居中，校准姿势</li>
+              <li>向左右倾斜，控制方向</li>
+            </ol>
+          </section>
+        </aside>
+      </div>
+      <footer class="home-footer">
+        <span>训练记录保存在当前设备</span>
+        <button type="button" class="text-button" id="show-install">添加到手机桌面</button>
+      </footer>
+    </section>
+
+    <section id="setup-view" class="shell setup" aria-labelledby="setup-title" hidden>
+      <button type="button" id="setup-back" class="text-button back-button"><span aria-hidden="true">‹</span> 训练游戏</button>
+      <div class="setup-grid">
+        <div class="setup-overview">
+          <div class="setup-art" id="setup-art" aria-hidden="true"></div>
+          <h1 id="setup-title" tabindex="-1"></h1>
+          <p id="setup-description"></p>
+          <ul class="rules" id="setup-rules"></ul>
+        </div>
+        <div class="panel setup-panel">
+          <h2>训练设置</h2>
+          <fieldset id="duration-field">
+            <legend>训练时长</legend>
+            <div class="segments" id="duration-controls">
+              <button type="button" data-duration="30" aria-pressed="false">30 秒</button>
+              <button type="button" data-duration="45" aria-pressed="true">45 秒</button>
+              <button type="button" data-duration="60" aria-pressed="false">60 秒</button>
+            </div>
+          </fieldset>
+          <fieldset id="equipment-field" hidden>
+            <legend>雪具</legend>
+            <div class="segments" id="equipment-controls">
+              <button type="button" data-equipment="snowboard" aria-pressed="true">单板</button>
+              <button type="button" data-equipment="skis" aria-pressed="false">双板</button>
+            </div>
+          </fieldset>
+          <fieldset>
+            <legend>控制方式</legend>
+            <div class="segments" id="mode-controls">
+              <button type="button" data-mode="motion" aria-pressed="true">体感倾斜</button>
+              <button type="button" data-mode="touch" aria-pressed="false">触屏 / 键盘</button>
+            </div>
+          </fieldset>
+          <div id="motion-panel" class="calibration">
+            <div class="lane-meter" aria-hidden="true">
+              <span>左</span><span class="current">中</span><span>右</span>
+            </div>
+            <p id="motion-status" class="mode-hint" role="status"></p>
+            <div class="calibration-actions">
+              <button type="button" class="text-button" id="calibrate">启用体感</button>
+              <label class="reverse"><input type="checkbox" id="reverse"> 反转左右</label>
+            </div>
+          </div>
+          <p id="touch-hint" class="mode-hint" hidden>点击左、中、右控制键。键盘可用方向键或 A、S、D。</p>
+          <p id="orientation-hint" class="orientation-hint" role="status" hidden></p>
+          <button type="button" class="primary-button full" id="start-game">开始训练</button>
+          <p class="setup-best" id="setup-best"></p>
+        </div>
+      </div>
+    </section>
+
+    <section id="game-view" class="game-view" aria-label="训练中" hidden>
+      <div class="game-top">
+        <div class="game-nav">
+          <div id="game-name" class="game-name">光轨收球</div>
+          <div class="header-actions">
+            <button class="quiet-button ski-view-button" id="ski-view-button" type="button" aria-keyshortcuts="C" hidden>视角 · 小腿</button>
+            <button class="quiet-button sound-button" type="button" data-toggle-sound aria-pressed="true">音效开</button>
+            <button type="button" id="pause-game" class="quiet-button"><span aria-hidden="true" class="pause-icon"></span> 暂停</button>
+          </div>
+        </div>
+        <div class="game-hud" aria-label="训练计分">
+          <div><span id="game-primary-label">剩余时间</span><strong id="time-left">00:45</strong></div>
+          <div><span>得分</span><strong id="score">0</strong></div>
+          <div><span id="game-metric-label">连击</span><strong id="game-metric">0</strong></div>
+        </div>
+        <div class="time-track" aria-hidden="true"><span id="time-bar"></span></div>
+        <div class="ski-hud" id="ski-hud" hidden>
+          <span id="ski-zone"></span><span id="ski-stance"></span>
+        </div>
+      </div>
+
+      <div id="game-stage" class="game-stage">
+        <canvas id="game-canvas" aria-label="三轨赛道">你的浏览器无法显示赛道。</canvas>
+        <div class="ski-spin-feedback" id="ski-trick" role="status" hidden></div>
+        <div class="game-color" id="game-color" hidden><span aria-hidden="true" id="color-symbol"></span><span id="color-label"></span></div>
+        <div id="game-overlay" class="game-overlay" hidden>
+          <div class="overlay-card" id="countdown-panel" hidden>
+            <p id="countdown-label">准备就位</p>
+            <strong id="countdown">3</strong>
+            <button type="button" class="text-button" id="cancel-countdown">取消倒计时</button>
+          </div>
+          <div class="overlay-card" id="pause-panel" hidden>
+            <h2 id="pause-title" tabindex="-1">训练已暂停</h2>
+            <p id="pause-reason">准备好后继续训练。</p>
+            <button type="button" class="primary-button full" id="resume-game">继续训练</button>
+            <button type="button" class="text-button" id="pause-calibrate" hidden>校准中位</button>
+            <button type="button" class="text-button" id="flip-landscape" hidden>翻转画面</button>
+            <button type="button" class="text-button" id="leave-game">返回设置</button>
+          </div>
+          <div class="overlay-card result-card" id="result-panel" hidden>
+            <h2 id="result-title" tabindex="-1">训练完成</h2>
+            <div class="result-score"><output id="final-score">0</output><span>分</span></div>
+            <p id="result-best"></p>
+            <dl class="result-stats" id="result-stats"></dl>
+            <button type="button" class="primary-button full" id="board-lift" hidden>乘缆车上山</button>
+            <button type="button" class="primary-button full" id="replay-game">再练一次</button>
+            <button type="button" class="text-button result-home" id="result-home">返回游戏首页</button>
+          </div>
+          <div class="overlay-card" id="summit-panel" hidden>
+            <h2 id="summit-title" tabindex="-1">已抵达山顶</h2>
+            <p>准备就位后，可以再滑一趟。</p>
+            <button type="button" class="primary-button full" id="start-from-summit">从山顶开滑</button>
+            <button type="button" class="text-button" id="summit-leave">返回设置</button>
+          </div>
+        </div>
+      </div>
+      <div id="lift-controls" class="lift-controls" hidden>
+        <button type="button" class="quiet-button" id="skip-lift">直达山顶开滑</button>
+      </div>
+      <div id="ski-trick-controls" class="lift-controls" hidden>
+        <button type="button" class="quiet-button" id="ski-trick-button" aria-keyshortcuts="Space">起跳转体</button>
+      </div>
+
+      <div class="game-bottom">
+        <div class="game-mode"><span id="game-mode-text">体感控制</span><span id="game-lane-text">中间轨道</span></div>
+        <div id="tap-controls" class="tap-controls" aria-label="触屏切换轨道">
+          <button type="button" data-lane="-1" aria-pressed="false">左轨</button>
+          <button type="button" data-lane="0" aria-pressed="true">中轨</button>
+          <button type="button" data-lane="1" aria-pressed="false">右轨</button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <dialog id="help-dialog" class="help-dialog" aria-labelledby="help-title">
+    <form method="dialog"><button type="submit" class="quiet-button dialog-close" aria-label="关闭">×</button></form>
+    <h2 id="help-title">使用说明</h2>
+    <div id="guide-content">
+      <ol>
+        <li>将手机放稳在 Stealth 训练板上，屏幕朝上。光轨收球使用竖屏，其余游戏开始时自动显示横屏画面。</li>
+        <li>打开游戏，选择「体感倾斜」，允许浏览器访问动作与方向数据。</li>
+        <li>让训练板保持在舒适的中间位置，校准后轻轻左右倾斜。</li>
+      </ol>
+      <p>也可以选择「触屏 / 键盘」先熟悉玩法。</p>
+    </div>
+    <div id="install-content" hidden>
+      <p><strong>iPhone</strong> 在 Safari 中打开网页，点「分享」→「添加到主屏幕」。如果出现「作为网页 App 打开」，将它打开。</p>
+      <p><strong>Android</strong> 在 Chrome 中打开网页，点菜单「⋮」→「添加到主屏幕」或「安装应用」。</p>
+      <p>体感控制需要受信任的 HTTPS 地址。首次打开并完成缓存后，可以断网启动。</p>
+    </div>
+  </dialog>
+
+  <noscript><p class="noscript">请开启浏览器的 JavaScript 后重新打开游戏。</p></noscript>
+  <script>
+    if (location.protocol === "file:") {
+      document.getElementById("file-notice").hidden = false;
+      document.getElementById("home-view").hidden = true;
+      document.getElementById("site-header").hidden = true;
+    } else {
+      const entry = document.createElement("script");
+      entry.type = "module";
+      entry.src = "./assets/app.js";
+      document.head.append(entry);
+    }
+  </script>
+</body>
+</html>
